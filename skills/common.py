@@ -55,3 +55,55 @@ def overlay_image(src, overlay, x, y, out):
     if Path(out).suffix.lower() in {".jpg", ".jpeg"}:
         base = base.convert("RGB")
     base.save(out)
+
+
+TARGET_LUFS = -12  # 涉及视频拼接时，成片统一响度
+TARGET_TP = -1.0
+
+
+def measure_lufs(src):
+    import re
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(src), "-vn", "-af", "ebur128",
+                        "-f", "null", "-"], capture_output=True, text=True,
+                       encoding="utf-8", errors="ignore")
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
+
+
+def loudnorm(src, out, lufs=TARGET_LUFS):
+    """把视频整体响度统一到 lufs（视频流直接复制）。
+
+    先测量积分响度，按差值做线性增益，再用限幅器压住真峰值；
+    限幅可能让响度略降，所以迭代校正，直到误差 <= 0.2 LU。
+    """
+    import shutil
+    import tempfile
+    limit = 10 ** (TARGET_TP / 20)
+    gain = lufs - measure_lufs(src)
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / ("norm" + Path(out).suffix)
+        for _ in range(4):
+            subprocess.check_call([
+                "ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:v", "-map", "0:a",
+                "-c:v", "copy", "-af",
+                f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=false,aresample=48000",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
+                str(tmp)])
+            err = lufs - measure_lufs(tmp)
+            if abs(err) <= 0.2:
+                break
+            gain += err
+        shutil.move(tmp, out)
+
+
+def has_audio(path):
+    out = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+        "-of", "csv=p=0", str(path)])
+    return bool(out.strip())
+
+
+def video_fps(path):
+    out = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+        "stream=r_frame_rate", "-of", "csv=p=0", str(path)]).decode().strip().strip(",")
+    return out or "30"
