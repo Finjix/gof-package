@@ -12,7 +12,14 @@
 
 ## 目录结构
 
-> 随技能陆续加入后补充。
+```
+skills/
+├── common.py              # 公共工具（媒体尺寸、ffmpeg/PIL 叠加）
+├── add-disclaimer/        # 加底部警示语
+└── add-logo/              # 加 logo（左上/右上自动选择）
+```
+
+依赖：Python 3、Pillow、opencv-python、numpy，以及 PATH 中的 ffmpeg / ffprobe。
 
 ## 约定
 
