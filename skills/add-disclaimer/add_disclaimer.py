@@ -13,13 +13,15 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from common import default_output, is_video, media_size, overlay_image, overlay_video  # noqa: E402
 
-ASSETS = Path(__file__).resolve().parent / "assets"
+# 素材目录：仓库根目录下的 .素材/（不纳入版本管理，需自行放置）
+ASSETS = Path(__file__).resolve().parents[2] / ".素材" / "警示语"
+FILES = {"portrait": "竖版.png", "landscape": "横版.png"}
 
 
 def build_overlay(w, h, orient="auto"):
     if orient == "auto":
         orient = "portrait" if h >= w else "landscape"
-    tpl = Image.open(ASSETS / f"{orient}.png").convert("RGBA")
+    tpl = Image.open(ASSETS / FILES[orient]).convert("RGBA")
     # 素材是整帧透明底，文字在底部；按宽度缩放后贴底
     scale = w / tpl.width
     tpl = tpl.resize((w, round(tpl.height * scale)), Image.LANCZOS)

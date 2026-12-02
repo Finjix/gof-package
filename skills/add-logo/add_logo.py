@@ -16,12 +16,14 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from common import default_output, is_video, media_size, overlay_image, overlay_video  # noqa: E402
 
-LOGO = Path(__file__).resolve().parent / "assets" / "logo.png"
+# 素材：仓库根目录下的 .素材/logo.png（不纳入版本管理，需自行放置）
+LOGO = Path(__file__).resolve().parents[2] / ".素材" / "logo.png"
 MARGIN = 0.025  # 边距，相对短边
 
 
 def logo_geometry(w, h, scale):
     logo = Image.open(LOGO).convert("RGBA")
+    logo = logo.crop(logo.getbbox())  # 去掉素材四周透明留白
     lw = round(min(w, h) * scale)
     lh = round(logo.height * lw / logo.width)
     m = round(min(w, h) * MARGIN)

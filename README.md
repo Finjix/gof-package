@@ -19,6 +19,8 @@ skills/
 └── add-logo/              # 加 logo（左上/右上自动选择）
 ```
 
+素材统一放在仓库根目录 `.素材/`（`logo.png`、`警示语/横版.png`、`警示语/竖版.png`），不纳入版本管理。
+
 依赖：Python 3、Pillow、opencv-python、numpy，以及 PATH 中的 ffmpeg / ffprobe。
 
 ## 约定

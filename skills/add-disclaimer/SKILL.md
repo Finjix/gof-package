@@ -10,5 +10,5 @@ python skills/add-disclaimer/add_disclaimer.py 输入文件 [-o 输出文件] [-
 ```
 
 - 支持图片（png/jpg/webp）和视频（mp4/mov 等，音频原样保留）。
-- 竖版（高≥宽）用 `assets/portrait.png`，横版用 `assets/landscape.png`，按画面宽度等比缩放后贴底。
+- 竖版（高≥宽）用 `.素材/警示语/竖版.png`，横版用 `.素材/警示语/横版.png`，按画面宽度等比缩放后贴底。
 - 默认输出到 `原名_disclaimer.扩展名`。
