@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import default_output, has_audio, loudnorm, media_size, video_fps  # noqa: E402
+from common import AUDIO_SAMPLE_RATE, VIDEO_CRF, default_output, has_audio, loudnorm, media_size, video_fps  # noqa: E402
 
 # 素材目录：仓库根目录下的 .素材/落版/（不纳入版本管理，需自行放置）
 ENDCARDS = Path(__file__).resolve().parents[2] / ".素材" / "落版"
@@ -65,10 +65,10 @@ def main():
         parts.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
                      f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p[v{i}]")
         if has_audio(src):
-            parts.append(f"[{i}:a]aresample=48000,"
+            parts.append(f"[{i}:a]aresample={AUDIO_SAMPLE_RATE},"
                          f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]")
         else:  # 无音轨时补静音，长度跟随视频
-            parts.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{duration(src)}[a{i}]")
+            parts.append(f"anullsrc=r={AUDIO_SAMPLE_RATE}:cl=stereo,atrim=0:{duration(src)}[a{i}]")
     pads = "".join(f"[v{i}][a{i}]" for i in range(len(srcs)))
     parts.append(f"{pads}concat=n={len(srcs)}:v=1:a=1[v][a]")
     inputs = [x for src in srcs for x in ("-i", str(src))]
@@ -78,7 +78,7 @@ def main():
         subprocess.check_call([
             "ffmpeg", "-y", "-v", "error", *inputs,
             "-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",
-            "-c:v", "libx264", "-crf", "18", "-preset", "medium",
+            "-c:v", "libx264", "-crf", VIDEO_CRF, "-preset", "medium",
             "-c:a", "aac", "-b:a", "320k", str(tmp)])
         loudnorm(tmp, out)
     print(out)

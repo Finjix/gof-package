@@ -5,6 +5,8 @@ from pathlib import Path
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}
+VIDEO_CRF = "22"
+AUDIO_SAMPLE_RATE = 44100
 
 
 def is_video(path):
@@ -43,7 +45,7 @@ def overlay_video(src, overlay_png, x, y, out):
     subprocess.check_call([
         "ffmpeg", "-y", "-v", "error", "-i", str(src), "-i", str(overlay_png),
         "-filter_complex", f"[0:v][1:v]overlay={x}:{y}:format=auto,format=yuv420p[v]",
-        "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "18",
+        "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", VIDEO_CRF,
         "-preset", "medium", "-c:a", "copy", "-movflags", "+faststart", str(out)])
 
 
@@ -85,8 +87,8 @@ def loudnorm(src, out, lufs=TARGET_LUFS):
             subprocess.check_call([
                 "ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:v", "-map", "0:a",
                 "-c:v", "copy", "-af",
-                f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=false,aresample=48000",
-                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
+                f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=false,aresample={AUDIO_SAMPLE_RATE}",
+                "-c:a", "aac", "-b:a", "192k", "-ar", str(AUDIO_SAMPLE_RATE), "-movflags", "+faststart",
                 str(tmp)])
             err = lufs - measure_lufs(tmp)
             if abs(err) <= 0.2:
