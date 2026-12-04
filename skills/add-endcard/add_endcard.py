@@ -1,8 +1,9 @@
-"""在视频尾部拼接落版，成片响度统一为 -12 LUFS。
+"""拼接 A 面 + B 面 + 落版，成片响度统一为 -12 LUFS。
 
-用法: python add_endcard.py 输入视频 [-o 输出] [--name 落版名关键字] [--list]
-落版素材：仓库根目录 .素材/落版/*_宽x高.mp4。按输入横竖版筛选对应尺寸，
-未指定 --name 时随机选一个。落版会缩放/补边到输入视频的分辨率与帧率。
+用法: python add_endcard.py A面 [B面] [-o 输出] [--name 落版名关键字] [--list]
+按顺序拼接给定视频，最后接落版。分辨率与帧率以 A 面为准，其余片段缩放/补边对齐。
+落版素材：仓库根目录 .素材/落版/*_宽x高.mp4。按 A 面横竖版筛选对应尺寸，
+未指定 --name 时随机选一个。
 """
 import argparse
 import random
@@ -30,18 +31,19 @@ def list_endcards(portrait):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="视频尾部拼接落版")
-    ap.add_argument("input", nargs="?")
+    ap = argparse.ArgumentParser(description="拼接 A 面 + B 面 + 落版")
+    ap.add_argument("inputs", nargs="*", help="按顺序拼接的视频，如 A面 B面")
     ap.add_argument("-o", "--output")
     ap.add_argument("--name", help="落版文件名关键字，如 化冰人；不填则随机")
     ap.add_argument("--list", action="store_true", help="列出可用落版")
     a = ap.parse_args()
-    if a.list or not a.input:
+    if a.list or not a.inputs:
         for p in sorted(ENDCARDS.glob("*.mp4")):
             print(p.name)
         return
 
-    w, h = media_size(a.input)
+    first = a.inputs[0]
+    w, h = media_size(first)
     cands = list_endcards(h >= w)
     if a.name:
         cands = [p for p in cands if a.name in p.stem]
@@ -49,11 +51,12 @@ def main():
         sys.exit("没有匹配的落版素材")
     end = random.choice(cands)
     print(f"落版: {end.name}")
-    out = a.output or default_output(a.input, "endcard")
-    fps = video_fps(a.input)
+    out = a.output or default_output(first, "endcard")
+    fps = video_fps(first)
+    srcs = [*a.inputs, end]
 
     parts = []
-    for i, src in enumerate([a.input, end]):
+    for i, src in enumerate(srcs):
         parts.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
                      f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p[v{i}]")
         if has_audio(src):
@@ -61,12 +64,14 @@ def main():
                          f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]")
         else:  # 无音轨时补静音，长度跟随视频
             parts.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{duration(src)}[a{i}]")
-    parts.append("[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]")
+    pads = "".join(f"[v{i}][a{i}]" for i in range(len(srcs)))
+    parts.append(f"{pads}concat=n={len(srcs)}:v=1:a=1[v][a]")
+    inputs = [x for src in srcs for x in ("-i", str(src))]
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td) / "concat.mp4"
         subprocess.check_call([
-            "ffmpeg", "-y", "-v", "error", "-i", str(a.input), "-i", str(end),
+            "ffmpeg", "-y", "-v", "error", *inputs,
             "-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",
             "-c:v", "libx264", "-crf", "18", "-preset", "medium",
             "-c:a", "aac", "-b:a", "320k", str(tmp)])

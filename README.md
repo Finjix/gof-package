@@ -17,7 +17,7 @@ skills/
 ├── common.py              # 公共工具（媒体尺寸、ffmpeg/PIL 叠加）
 ├── add-disclaimer/        # 加底部警示语
 ├── add-logo/              # 加 logo（左上/右上自动选择）
-└── add-endcard/           # 尾部拼接落版（成片 -12 LUFS）
+└── add-endcard/           # 拼接 A 面 + B 面 + 落版（成片 -12 LUFS）
 ```
 
 素材统一放在仓库根目录 `.素材/`（`logo.png`、`警示语/横版.png`、`警示语/竖版.png`、`落版/*.mp4`），不纳入版本管理。
