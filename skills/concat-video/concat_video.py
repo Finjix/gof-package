@@ -1,7 +1,7 @@
 """拼接 A 面 + B 面 + 落版，成片响度统一为 -12 LUFS。
 
-用法: python add_endcard.py A面 [B面] [-o 输出] [--name 落版名关键字] [--list]
-按顺序拼接给定视频，最后接落版。分辨率与帧率以 A 面为准，其余片段缩放/补边对齐。
+用法: python concat_video.py A面 B面 [-o 输出] [--name 落版名关键字] [--no-endcard] [--list]
+默认拼接 A 面 + B 面 + 落版；仅在明确要求时用 --no-endcard 不拼落版。分辨率与帧率以 A 面为准，其余片段缩放/补边对齐。
 落版素材：仓库根目录 .素材/落版/*_宽x高.mp4。按 A 面横竖版筛选对应尺寸，
 未指定 --name 时随机选一个。
 """
@@ -35,6 +35,7 @@ def main():
     ap.add_argument("inputs", nargs="*", help="按顺序拼接的视频，如 A面 B面")
     ap.add_argument("-o", "--output")
     ap.add_argument("--name", help="落版文件名关键字，如 化冰人；不填则随机")
+    ap.add_argument("--no-endcard", action="store_true", help="不拼落版（仅在明确要求时使用）")
     ap.add_argument("--list", action="store_true", help="列出可用落版")
     a = ap.parse_args()
     if a.list or not a.inputs:
@@ -44,16 +45,20 @@ def main():
 
     first = a.inputs[0]
     w, h = media_size(first)
-    cands = list_endcards(h >= w)
-    if a.name:
-        cands = [p for p in cands if a.name in p.stem]
-    if not cands:
-        sys.exit("没有匹配的落版素材")
-    end = random.choice(cands)
-    print(f"落版: {end.name}")
-    out = a.output or default_output(first, "endcard")
+    srcs = list(a.inputs)
+    if not a.no_endcard:  # 默认一定拼落版，除非明确要求不拼
+        cands = list_endcards(h >= w)
+        if a.name:
+            cands = [p for p in cands if a.name in p.stem]
+        if not cands:
+            sys.exit("没有匹配的落版素材")
+        end = random.choice(cands)
+        print(f"落版: {end.name}")
+        srcs.append(end)
+    if len(srcs) < 2:
+        sys.exit("至少需要两段视频才能拼接")
+    out = a.output or default_output(first, "concat")
     fps = video_fps(first)
-    srcs = [*a.inputs, end]
 
     parts = []
     for i, src in enumerate(srcs):
