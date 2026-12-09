@@ -5,6 +5,8 @@ from pathlib import Path
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}
+# 素材目录：仓库根目录下的 .素材/（不纳入版本管理，需自行放置）
+ASSETS = Path(__file__).resolve().parents[1] / ".素材"
 VIDEO_CRF = "22"
 AUDIO_SAMPLE_RATE = 44100
 

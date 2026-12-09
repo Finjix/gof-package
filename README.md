@@ -1,30 +1,31 @@
 # gof-package
 
-专门用于《无尽冬日》素材包装、拼接的技能大杂烩。
+《无尽冬日》广告素材的包装与拼接工作流：加 logo、加底部警示语、拼接 A 面 + B 面 + 落版。
 
-## 简介
-
-本仓库收集与《无尽冬日》相关的素材处理技能与脚本，主要包括：
-
-- **素材包装**：对图片、视频等素材进行统一规格的包装处理（尺寸、边框、水印、标识等）。
-- **素材拼接**：将多份素材按模板或规则拼接成完整作品（长图、拼图、视频合成等）。
-- **其他工具**：围绕素材生产流程的各类辅助技能。
-
-## 目录结构
+## 准备
 
 ```
-skills/
-├── common.py              # 公共工具（媒体尺寸、ffmpeg/PIL 叠加）
-├── add-disclaimer/        # 加底部警示语
-├── add-logo/              # 加 logo（左上/右上自动选择）
-└── concat-video/           # 拼接 A 面 + B 面 + 落版（成片 -12 LUFS）
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-素材统一放在仓库根目录 `.素材/`（`logo.png`、`警示语/横版.png`、`警示语/竖版.png`、`落版/*.mp4`），不纳入版本管理。
+另需 PATH 中的 ffmpeg / ffprobe。
 
-依赖：Python 3、Pillow、opencv-python、numpy，以及 PATH 中的 ffmpeg / ffprobe。
+素材统一放在仓库根目录 `.素材/`（`logo.png`、`警示语/横版.png`、`警示语/竖版.png`、`落版/*_宽x高.mp4`），不纳入版本管理。
+
+## 使用
+
+```
+.venv\Scripts\python -m gof logo 输入 [-o 输出] [--position auto|left|right] [--scale 0.24]
+.venv\Scripts\python -m gof disclaimer 输入 [-o 输出] [--orient auto|portrait|landscape]
+.venv\Scripts\python -m gof concat A面 B面 [-o 输出] [--name 落版关键字] [--no-endcard]
+.venv\Scripts\python -m gof concat --list
+```
+
+- 完整说明和各命令的使用要点见 [.claude/skills/gof-package/SKILL.md](.claude/skills/gof-package/SKILL.md)。
+- 代码在 `gof/`：`common.py`（媒体尺寸、ffmpeg/PIL 叠加、响度）、`logo.py`、`disclaimer.py`、`concat.py`，入口 `cli.py`。
 
 ## 约定
 
-- 涉及视频拼接的输出，响度统一为 -12 LUFS（`skills/common.py` 中 `loudnorm`）。
-- 以 `.` 开头的文件夹（如本地配置、缓存目录）不纳入版本管理，见 `.gitignore`。
+- 涉及视频拼接的输出，响度统一为 -12 LUFS（`gof/common.py` 中 `loudnorm`）。视频 H.264 CRF 22，音频 44.1 kHz。
+- 以 `.` 开头的文件夹（`.素材/`、`.test/`、`.venv/` 等）不纳入版本管理，`.claude/` 除外，见 `.gitignore`。

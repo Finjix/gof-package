@@ -1,20 +1,16 @@
 """给图片/视频底部加广告警示语。
 
-用法: python add_disclaimer.py 输入 [-o 输出] [--orient auto|portrait|landscape]
+用法: python -m gof disclaimer 输入 [-o 输出] [--orient auto|portrait|landscape]
 横竖版按输入宽高比自动选择；警示语素材按输入宽度等比缩放、贴底放置。
 """
-import argparse
-import sys
 import tempfile
 from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import default_output, is_video, media_size, overlay_image, overlay_video  # noqa: E402
+from .common import ASSETS as ROOT_ASSETS, default_output, is_video, media_size, overlay_image, overlay_video
 
-# 素材目录：仓库根目录下的 .素材/（不纳入版本管理，需自行放置）
-ASSETS = Path(__file__).resolve().parents[2] / ".素材" / "警示语"
+ASSETS = ROOT_ASSETS / "警示语"
 FILES = {"portrait": "竖版.png", "landscape": "横版.png"}
 
 
@@ -36,13 +32,15 @@ def build_overlay(w, h, orient="auto"):
     return tpl, 0, y
 
 
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="加底部警示语")
+def add_parser(sub):
+    ap = sub.add_parser("disclaimer", help="加底部警示语")
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
     ap.add_argument("--orient", default="auto", choices=["auto", "portrait", "landscape"])
-    a = ap.parse_args()
+    ap.set_defaults(func=run)
+
+
+def run(a):
     out = a.output or default_output(a.input, "disclaimer")
     w, h = media_size(a.input)
     ov, x, y = build_overlay(w, h, a.orient)
@@ -55,6 +53,3 @@ def main():
         overlay_image(a.input, ov, x, y, out)
     print(out)
 
-
-if __name__ == "__main__":
-    main()
