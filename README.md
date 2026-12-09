@@ -4,22 +4,23 @@
 
 ## 准备
 
+运行环境和依赖都用系统级的，不建虚拟环境：
+
 ```
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-另需 PATH 中的 ffmpeg / ffprobe。
+另需系统 PATH 中的 ffmpeg / ffprobe。
 
 素材统一放在仓库根目录 `.素材/`（`logo.png`、`警示语/横版.png`、`警示语/竖版.png`、`落版/*_宽x高.mp4`），不纳入版本管理。
 
 ## 使用
 
 ```
-.venv\Scripts\python -m gof logo 输入 [-o 输出] [--position auto|left|right] [--scale 0.24]
-.venv\Scripts\python -m gof disclaimer 输入 [-o 输出] [--orient auto|portrait|landscape]
-.venv\Scripts\python -m gof concat A面 B面 [-o 输出] [--name 落版关键字] [--no-endcard]
-.venv\Scripts\python -m gof concat --list
+python -m gof logo 输入 [-o 输出] [--position auto|left|right] [--scale 0.24]
+python -m gof disclaimer 输入 [-o 输出] [--orient auto|portrait|landscape]
+python -m gof concat A面 B面 [-o 输出] [--name 落版关键字] [--no-endcard]
+python -m gof concat --list
 ```
 
 - 完整说明和各命令的使用要点见 [.claude/skills/gof-package/SKILL.md](.claude/skills/gof-package/SKILL.md)。
@@ -28,4 +29,4 @@ python -m venv .venv
 ## 约定
 
 - 涉及视频拼接的输出，响度统一为 -12 LUFS（`gof/common.py` 中 `loudnorm`）。视频 H.264 CRF 22，音频 44.1 kHz。
-- 以 `.` 开头的文件夹（`.素材/`、`.test/`、`.venv/` 等）不纳入版本管理，`.claude/` 除外，见 `.gitignore`。
+- 以 `.` 开头的文件夹（`.素材/`、`.test/` 等）不纳入版本管理，`.claude/` 除外，见 `.gitignore`。

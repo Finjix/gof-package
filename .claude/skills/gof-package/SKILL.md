@@ -7,15 +7,15 @@ description: 包装和拼接《无尽冬日》广告素材：给图片/视频加
 
 ## 准备（一次性）
 
-- 依赖：`python -m venv .venv`，`.venv\Scripts\python -m pip install -r requirements.txt`（Pillow、opencv-python、numpy），PATH 中要有 ffmpeg / ffprobe。
+- 运行环境和依赖都用系统级的，不建虚拟环境：`python -m pip install -r requirements.txt`（Pillow、opencv-python-headless、numpy）装进系统 Python，ffmpeg / ffprobe 用系统 PATH 中的。
 - 素材都在仓库根目录 `.素材/`（不纳入版本管理）：`logo.png`、`警示语/横版.png`、`警示语/竖版.png`、`落版/*_宽x高.mp4`。缺素材时先找用户要。
 
-所有命令都从仓库根目录用 `.venv\Scripts\python -m gof <命令>` 运行，输出路径打印在最后一行。
+所有命令都从仓库根目录用 `python -m gof <命令>` 运行，输出路径打印在最后一行。
 
 ## 加 logo
 
 ```
-.venv\Scripts\python -m gof logo 输入文件 [-o 输出文件] [--position auto|left|right] [--scale 0.24]
+python -m gof logo 输入文件 [-o 输出文件] [--position auto|left|right] [--scale 0.24]
 ```
 
 - 素材 `.素材/logo.png`，四周透明留白会自动裁掉。
@@ -27,7 +27,7 @@ description: 包装和拼接《无尽冬日》广告素材：给图片/视频加
 ## 加底部警示语
 
 ```
-.venv\Scripts\python -m gof disclaimer 输入文件 [-o 输出文件] [--orient auto|portrait|landscape]
+python -m gof disclaimer 输入文件 [-o 输出文件] [--orient auto|portrait|landscape]
 ```
 
 - 支持图片（png/jpg/webp）和视频（mp4/mov 等，音频原样保留）。
@@ -38,8 +38,8 @@ description: 包装和拼接《无尽冬日》广告素材：给图片/视频加
 ## 拼接 A 面 + B 面 + 落版
 
 ```
-.venv\Scripts\python -m gof concat A面 B面 [-o 输出] [--name 关键字]
-.venv\Scripts\python -m gof concat --list   # 列出可用落版
+python -m gof concat A面 B面 [-o 输出] [--name 关键字]
+python -m gof concat --list   # 列出可用落版
 ```
 
 - **拼接视频默认就是 A 面 + B 面 + 落版**，落版一定要拼；只有用户明确要求不拼落版时才加 `--no-endcard`。分辨率、帧率以 A 面为准，B 面和落版缩放补边对齐。
