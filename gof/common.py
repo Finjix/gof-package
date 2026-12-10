@@ -89,7 +89,7 @@ def loudnorm(src, out, lufs=TARGET_LUFS):
             subprocess.check_call([
                 "ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:v", "-map", "0:a",
                 "-c:v", "copy", "-af",
-                f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=false,aresample={AUDIO_SAMPLE_RATE}",
+                f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=false:latency=true,aresample={AUDIO_SAMPLE_RATE}",
                 "-c:a", "aac", "-b:a", "192k", "-ar", str(AUDIO_SAMPLE_RATE), "-movflags", "+faststart",
                 str(tmp)])
             err = lufs - measure_lufs(tmp)

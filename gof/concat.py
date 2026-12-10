@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from math import isfinite
 from pathlib import Path
 
 from .common import ASSETS, AUDIO_SAMPLE_RATE, VIDEO_CRF, default_output, has_audio, loudnorm, media_size, video_fps
@@ -33,6 +34,8 @@ def add_parser(sub):
     ap.add_argument("-o", "--output")
     ap.add_argument("--name", help="落版文件名关键字，如 化冰人；不填则随机")
     ap.add_argument("--no-endcard", action="store_true", help="不拼落版（仅在明确要求时使用）")
+    ap.add_argument("--a-fade-out", nargs=2, type=float, metavar=("START", "END"),
+                    help="仅处理 A 面音轨，从 START 秒淡出至 END 秒，此后静音直到画面切换")
     ap.add_argument("--list", action="store_true", help="列出可用落版")
     ap.set_defaults(func=run)
 
@@ -44,6 +47,16 @@ def run(a):
         return
 
     first = a.inputs[0]
+    fade = ""
+    if a.a_fade_out is not None:
+        start, end = a.a_fade_out
+        if not (isfinite(start) and isfinite(end) and 0 <= start < end <= float(duration(first))):
+            sys.exit("--a-fade-out 需要 A 面内的两个时间点（秒），满足 0 ≤ START < END ≤ A 面时长")
+        start_sample = round(start * AUDIO_SAMPLE_RATE)
+        samples = round(end * AUDIO_SAMPLE_RATE) - start_sample
+        if samples < 1:
+            sys.exit("--a-fade-out 区间至少需要一个采样点")
+        fade = f",afade=t=out:ss={start_sample}:ns={samples}:curve=hsin"
     w, h = media_size(first)
     srcs = list(a.inputs)
     if not a.no_endcard:  # 默认一定拼落版，除非明确要求不拼
@@ -66,7 +79,8 @@ def run(a):
                      f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p[v{i}]")
         if has_audio(src):
             parts.append(f"[{i}:a]aresample={AUDIO_SAMPLE_RATE},"
-                         f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]")
+                         f"aformat=sample_fmts=fltp:channel_layouts=stereo"
+                         f"{fade if i == 0 else ''}[a{i}]")
         else:  # 无音轨时补静音，长度跟随视频
             parts.append(f"anullsrc=r={AUDIO_SAMPLE_RATE}:cl=stereo,atrim=0:{duration(src)}[a{i}]")
     pads = "".join(f"[v{i}][a{i}]" for i in range(len(srcs)))
