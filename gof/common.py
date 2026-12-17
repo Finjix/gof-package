@@ -63,40 +63,74 @@ def overlay_image(src, overlay, x, y, out):
 
 TARGET_LUFS = -12  # 涉及视频拼接时，成片统一响度
 TARGET_TP = -1.0
+LUFS_TOLERANCE = 0.2
+MAX_NORM_PASSES = 16
+
+
+def measure_loudness(src):
+    """返回积分响度 (LUFS) 和真峰值 (dBTP)，全静音的峰值为 -inf。"""
+    import re
+    r = subprocess.run([
+        "ffmpeg", "-hide_banner", "-nostats", "-i", str(src), "-vn",
+        "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-",
+    ], check=True, capture_output=True, encoding="utf-8", errors="replace")
+    summary = r.stderr.rpartition("Summary:")[-1]
+    level = re.search(r"\bI:\s+(\S+) LUFS", summary)
+    peak = re.search(r"\bPeak:\s+(\S+) dBFS", summary)
+    if not level or not peak:
+        raise RuntimeError(f"无法读取 {src} 的响度和真峰值")
+    return float(level[1]), float(peak[1])
 
 
 def measure_lufs(src):
-    import re
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(src), "-vn", "-af", "ebur128",
-                        "-f", "null", "-"], capture_output=True, text=True,
-                       encoding="utf-8", errors="ignore")
-    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
+    return measure_loudness(src)[0]
 
 
 def loudnorm(src, out, lufs=TARGET_LUFS):
-    """把视频整体响度统一到 lufs（视频流直接复制）。
+    """把视频整体响度统一到 lufs、真峰值不超过 TARGET_TP（视频流直接复制）。
 
-    先测量积分响度，按差值做线性增益，再用限幅器压住真峰值；
-    限幅可能让响度略降，所以迭代校正，直到误差 <= 0.2 LU。
+    在 4 倍过采样上限幅，根据 AAC 编码后的实测值调整增益和门限。
+    全静音时仅重新封装。有声成片未达标时保留原输出文件并报错。
     """
     import shutil
     import tempfile
-    limit = 10 ** (TARGET_TP / 20)
-    gain = lufs - measure_lufs(src)
+    level, peak = measure_loudness(src)
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td) / ("norm" + Path(out).suffix)
-        for _ in range(4):
+        if peak == float("-inf"):
+            subprocess.check_call([
+                "ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:v", "-map", "0:a",
+                "-c", "copy", "-movflags", "+faststart", str(tmp)])
+            shutil.move(tmp, out)
+            return
+
+        ceiling = TARGET_TP
+        gain = lufs - level
+        for _ in range(MAX_NORM_PASSES):
+            limit = 10 ** (ceiling / 20)
             subprocess.check_call([
                 "ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:v", "-map", "0:a",
                 "-c:v", "copy", "-af",
-                f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:level=false:latency=true,aresample={AUDIO_SAMPLE_RATE}",
+                f"volume={gain:.2f}dB,aresample={AUDIO_SAMPLE_RATE * 4},"
+                f"alimiter=limit={limit:.4f}:attack=1:level=false:latency=true,aresample={AUDIO_SAMPLE_RATE}",
                 "-c:a", "aac", "-b:a", "192k", "-ar", str(AUDIO_SAMPLE_RATE), "-movflags", "+faststart",
                 str(tmp)])
-            err = lufs - measure_lufs(tmp)
-            if abs(err) <= 0.2:
-                break
-            gain += err
-        shutil.move(tmp, out)
+            level, peak = measure_loudness(tmp)
+            if abs(lufs - level) <= LUFS_TOLERANCE and peak <= TARGET_TP:
+                shutil.move(tmp, out)
+                return
+            gain += lufs - level
+            if peak > TARGET_TP:
+                ceiling -= peak - TARGET_TP + 0.1
+            elif level < lufs - LUFS_TOLERANCE and peak < TARGET_TP - 0.1:
+                # 编码后的峰值有余量时，允许回升此前压低的门限。
+                ceiling = min(TARGET_TP, ceiling + min(lufs - level, TARGET_TP - peak - 0.1))
+
+        raise RuntimeError(
+            f"{out} 响度校正 {MAX_NORM_PASSES} 次后仍未达标，"
+            f"实测 {level:.1f} LUFS、{peak:.1f} dBTP，"
+            f"目标 {lufs} ± {LUFS_TOLERANCE} LUFS、真峰值 ≤ {TARGET_TP} dBTP"
+        )
 
 
 def has_audio(path):

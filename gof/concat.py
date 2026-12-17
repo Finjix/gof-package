@@ -94,7 +94,10 @@ def run(a):
             "-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",
             "-c:v", "libx264", "-crf", VIDEO_CRF, "-preset", "medium",
             "-c:a", "aac", "-b:a", "320k", str(tmp)])
-        loudnorm(tmp, out)
+        try:
+            loudnorm(tmp, out)
+        except RuntimeError as exc:
+            sys.exit(str(exc))
     print(out)
 
 
