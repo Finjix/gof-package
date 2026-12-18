@@ -23,7 +23,7 @@ python -m gof concat A面 B面 [-o 输出] [--name 落版关键字] [--no-endcar
 python -m gof concat --list
 ```
 
-- 截取真人 A 面后，逐条试听拼接点。原解说提前起声或尾音硬切时，给 `concat` 加 `--a-fade-out START END`，按已截取的 A 面时间填写淡出起止秒数。自然收静的素材可直接拼接。
+- A 面 → B 面 → 落版默认音画同步硬切，不加定格、淡入或淡出。逐条试听接点，确保末字完整、旧解说没有漏入。仅在明确要求 A 面淡出时使用 `--a-fade-out START END`。
 - 完整说明和各命令的使用要点见 [.claude/skills/gof-package/SKILL.md](.claude/skills/gof-package/SKILL.md)。
 - 代码在 `gof/`：`common.py`（媒体尺寸、ffmpeg/PIL 叠加、响度）、`logo.py`、`disclaimer.py`、`concat.py`，入口 `cli.py`。
 
